@@ -2,6 +2,7 @@ package de.seuhd.campuscoffee.domain.ports;
 
 
 import de.seuhd.campuscoffee.domain.exceptions.DuplicatePosNameException;
+import de.seuhd.campuscoffee.domain.exceptions.NonCafeAmenityException;
 import de.seuhd.campuscoffee.domain.exceptions.OsmNodeMissingFieldsException;
 import de.seuhd.campuscoffee.domain.exceptions.OsmNodeNotFoundException;
 import de.seuhd.campuscoffee.domain.exceptions.PosNotFoundException;
@@ -81,7 +82,9 @@ public interface PosService {
      * @return the created or updated POS entity; never null
      * @throws OsmNodeNotFoundException if the OSM node with the given ID doesn't exist or cannot be fetched
      * @throws OsmNodeMissingFieldsException if the OSM node lacks required fields for creating a valid POS
+     * @throws NonCafeAmenityException if the OSM node has an amenity that is not "cafe"
      * @throws DuplicatePosNameException if a POS with the same name already exists
      */
-    @NonNull Pos importFromOsmNode(@NonNull Long nodeId) throws OsmNodeNotFoundException, OsmNodeMissingFieldsException, DuplicatePosNameException;
+    @NonNull Pos importFromOsmNode(@NonNull Long nodeId) 
+            throws OsmNodeNotFoundException, OsmNodeMissingFieldsException, NonCafeAmenityException, DuplicatePosNameException;
 }

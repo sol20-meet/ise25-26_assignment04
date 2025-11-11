@@ -5,19 +5,20 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.LocalDateTime;
 
 /**
- * Global exception handler for all controllers.
+ * Global exception handler for all REST controllers.
  * Provides centralized exception handling and standardized error responses.
  */
 @Slf4j
-@ControllerAdvice
+@RestControllerAdvice
 public class GlobalExceptionHandler {
 
     /**
@@ -69,14 +70,58 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler({
             IllegalArgumentException.class,
-            OsmNodeMissingFieldsException.class
+            OsmNodeMissingFieldsException.class,
+            InvalidNodeIdException.class,
+            MethodArgumentTypeMismatchException.class
     })
     public ResponseEntity<ErrorResponse> handleBadRequestException(
-            RuntimeException exception,
+            Exception exception,
             WebRequest request
     ) {
         log.warn("Bad request: {}", exception.getMessage());
-        return buildErrorResponse(exception, HttpStatus.BAD_REQUEST, request);
+        String message = exception.getMessage();
+        if (exception instanceof MethodArgumentTypeMismatchException) {
+            message = "Invalid node ID format";
+        }
+        return buildErrorResponse(exception, HttpStatus.BAD_REQUEST, request, message);
+    }
+
+    /**
+     * Handles unsupported operation exceptions (e.g., unsupported amenity).
+     * Returns HTTP 422 (Unprocessable Entity).
+     *
+     * @param exception the exception that was thrown
+     * @param request the web request
+     * @return ResponseEntity with ErrorResponse and HTTP 422
+     */
+    @ExceptionHandler({
+            UnsupportedOperationException.class
+    })
+    public ResponseEntity<ErrorResponse> handleUnsupportedOperationException(
+            UnsupportedOperationException exception,
+            WebRequest request
+    ) {
+        log.warn("Unsupported operation: {}", exception.getMessage());
+        return buildErrorResponse(exception, HttpStatus.UNPROCESSABLE_ENTITY, request);
+    }
+
+    /**
+     * Handles external service errors (network/parse issues).
+     * Returns HTTP 502 (Bad Gateway).
+     *
+     * @param exception the exception that was thrown
+     * @param request the web request
+     * @return ResponseEntity with ErrorResponse and HTTP 502
+     */
+    @ExceptionHandler({
+            ExternalServiceException.class
+    })
+    public ResponseEntity<ErrorResponse> handleExternalServiceException(
+            ExternalServiceException exception,
+            WebRequest request
+    ) {
+        log.error("External service error: {}", exception.getMessage());
+        return buildErrorResponse(exception, HttpStatus.BAD_GATEWAY, request);
     }
 
     /**

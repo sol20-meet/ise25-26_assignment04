@@ -49,7 +49,7 @@ public class TestFixtures {
 
     public static List<Pos> getPosFixturesForInsertion() {
         return getPosList().stream()
-                .map(user -> user.toBuilder().id(null).createdAt(null).updatedAt(null).build())
+                .map(pos -> pos.toBuilder().id(null).createdAt(null).updatedAt(null).build())
                 .toList();
     }
 

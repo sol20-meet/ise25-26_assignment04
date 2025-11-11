@@ -76,3 +76,31 @@ Update title and description:
 ```shell
 curl --header "Content-Type: application/json" --request PUT --data '{"id":4,"name":"New coffee","description":"Great croissants","type":"CAFE","campus":"ALTSTADT","street":"Hauptstraße","houseNumber":"95","postalCode":69117,"city":"Heidelberg"}' http://localhost:8080/api/pos/4 # set correct POS id here and in the body
 ```
+
+### Import POS from OSM
+
+Import a Point-of-Sale (POS) from an OpenStreetMap node ID. The endpoint fetches the OSM node data, parses it, and creates or updates a POS entity based on the node's tags.
+
+**Endpoint:** `POST /api/osm/import/node/{nodeId}`
+
+**Example:**
+```shell
+curl -X POST http://localhost:8080/api/osm/import/node/5589879349 | jq
+```
+
+**Idempotency:** The endpoint is idempotent. If a POS with the same combination of (name, street, houseNumber, city) already exists, it will be updated instead of creating a duplicate. The response includes a `created` boolean field indicating whether a new POS was created (`true`) or an existing one was updated (`false`).
+
+**Fields derived from OSM tags:**
+- `name` ← `name` tag
+- `description` ← `description` tag (falls back to `name` if missing)
+- `type` ← set to `CAFE` if `amenity=cafe` (required)
+- `street` ← `addr:street` tag
+- `houseNumber` ← `addr:housenumber` tag
+- `postalCode` ← `addr:postcode` tag
+- `city` ← `addr:city` tag
+- Optional fields (not stored but parsed): `website`, `opening_hours`, `phone`
+
+**Error codes:**
+- `400 Bad Request` - Invalid node ID (negative, null, or parse failure) or missing required fields
+- `422 Unprocessable Entity` - OSM node has an `amenity` tag that is not "cafe"
+- `502 Bad Gateway` - Network error or failure to fetch/parse data from OpenStreetMap API

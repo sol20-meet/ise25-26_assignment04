@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="test">
+    <node id="5589879349" lat="49.4083" lon="8.6908" version="1" timestamp="2020-01-01T00:00:00Z">
+        <tag k="amenity" v="cafe"/>
+        <tag k="name" v="RADA Coffee &amp; Rösterei"/>
+        <tag k="addr:street" v="Untere Straße"/>
+        <tag k="addr:housenumber" v="21"/>
+        <tag k="addr:postcode" v="69117"/>
+        <tag k="addr:city" v="Heidelberg"/>
+        <tag k="website" v="https://www.rada-coffee.de"/>
+        <tag k="opening_hours" v="Mo-Fr 08:00-18:00; Sa 09:00-17:00"/>
+        <tag k="phone" v="+49 6221 123456"/>
+    </node>
+</osm>
+

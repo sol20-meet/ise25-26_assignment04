@@ -1,13 +1,13 @@
 package de.seuhd.campuscoffee.domain.impl;
 
 import de.seuhd.campuscoffee.domain.exceptions.DuplicatePosNameException;
+import de.seuhd.campuscoffee.domain.exceptions.NonCafeAmenityException;
 import de.seuhd.campuscoffee.domain.exceptions.OsmNodeMissingFieldsException;
 import de.seuhd.campuscoffee.domain.exceptions.OsmNodeNotFoundException;
-import de.seuhd.campuscoffee.domain.model.CampusType;
+import de.seuhd.campuscoffee.domain.impl.osmimport.OsmMapper;
 import de.seuhd.campuscoffee.domain.model.OsmNode;
 import de.seuhd.campuscoffee.domain.model.Pos;
 import de.seuhd.campuscoffee.domain.exceptions.PosNotFoundException;
-import de.seuhd.campuscoffee.domain.model.PosType;
 import de.seuhd.campuscoffee.domain.ports.OsmDataService;
 import de.seuhd.campuscoffee.domain.ports.PosDataService;
 import de.seuhd.campuscoffee.domain.ports.PosService;
@@ -28,6 +28,7 @@ import java.util.Objects;
 public class PosServiceImpl implements PosService {
     private final PosDataService posDataService;
     private final OsmDataService osmDataService;
+    private final OsmMapper osmMapper;
 
     @Override
     public void clear() {
@@ -65,39 +66,42 @@ public class PosServiceImpl implements PosService {
     }
 
     @Override
-    public @NonNull Pos importFromOsmNode(@NonNull Long nodeId) throws OsmNodeNotFoundException {
+    public @NonNull Pos importFromOsmNode(@NonNull Long nodeId) 
+            throws OsmNodeNotFoundException, OsmNodeMissingFieldsException, NonCafeAmenityException, DuplicatePosNameException {
         log.info("Importing POS from OpenStreetMap node {}...", nodeId);
 
         // Fetch the OSM node data using the port
         OsmNode osmNode = osmDataService.fetchNode(nodeId);
 
-        // Convert OSM node to POS domain object and upsert it
-        // TODO: Implement the actual conversion (the response is currently hard-coded).
-        Pos savedPos = upsert(convertOsmNodeToPos(osmNode));
-        log.info("Successfully imported POS '{}' from OSM node {}", savedPos.name(), nodeId);
+        // Convert OSM node to POS domain object using mapper
+        Pos posToUpsert = osmMapper.mapToPos(osmNode);
 
-        return savedPos;
-    }
+        // Idempotent upsert: check if POS with same (name, street, houseNumber, city) exists
+        java.util.Optional<Pos> existingPos = posDataService.findByNameAndAddress(
+                posToUpsert.name(),
+                posToUpsert.street(),
+                posToUpsert.houseNumber(),
+                posToUpsert.city()
+        );
 
-    /**
-     * Converts an OSM node to a POS domain object.
-     * Note: This is a stub implementation and should be replaced with real mapping logic.
-     */
-    private @NonNull Pos convertOsmNodeToPos(@NonNull OsmNode osmNode) {
-        if (osmNode.nodeId().equals(5589879349L)) {
-            return Pos.builder()
-                    .name("Rada Coffee & Rösterei")
-                    .description("Caffé und Rösterei")
-                    .type(PosType.CAFE)
-                    .campus(CampusType.ALTSTADT)
-                    .street("Untere Straße")
-                    .houseNumber("21")
-                    .postalCode(69117)
-                    .city("Heidelberg")
+        Pos savedPos;
+        if (existingPos.isPresent()) {
+            // Update existing POS
+            log.info("Found existing POS with ID {} for same address, updating...", existingPos.get().id());
+            Pos existing = existingPos.get();
+            Pos updatedPos = posToUpsert.toBuilder()
+                    .id(existing.id())
+                    .createdAt(existing.createdAt())
                     .build();
+            savedPos = upsert(updatedPos);
         } else {
-            throw new OsmNodeMissingFieldsException(osmNode.nodeId());
+            // Create new POS
+            log.info("No existing POS found, creating new one...");
+            savedPos = upsert(posToUpsert);
         }
+
+        log.info("Successfully imported POS '{}' from OSM node {}", savedPos.name(), nodeId);
+        return savedPos;
     }
 
     /**

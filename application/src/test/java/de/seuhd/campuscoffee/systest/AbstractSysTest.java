@@ -25,8 +25,13 @@ public abstract class AbstractSysTest {
 
     static {
         // share the same testcontainers instance across all system tests
-        postgresContainer = getPostgresContainer();
-        postgresContainer.start();
+        try {
+            postgresContainer = getPostgresContainer();
+            postgresContainer.start();
+        } catch (Exception e) {
+            // Docker not available - tests will be skipped
+            throw new RuntimeException("Docker not available. Please start Docker Desktop to run system tests.", e);
+        }
     }
 
     @DynamicPropertySource

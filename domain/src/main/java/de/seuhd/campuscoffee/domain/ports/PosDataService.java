@@ -47,4 +47,21 @@ public interface PosDataService {
      * @throws PosNotFoundException if attempting to update a POS that does not exist
      */
     @NonNull Pos upsert(@NonNull Pos pos) throws PosNotFoundException;
+
+    /**
+     * Finds a POS by name, street, house number, and city.
+     * Used for idempotent upsert operations.
+     *
+     * @param name the POS name; must not be null
+     * @param street the street name; must not be null
+     * @param houseNumber the house number; must not be null
+     * @param city the city name; must not be null
+     * @return Optional containing the POS if found, empty otherwise
+     */
+    java.util.Optional<Pos> findByNameAndAddress(
+            @NonNull String name,
+            @NonNull String street,
+            @NonNull String houseNumber,
+            @NonNull String city
+    );
 }

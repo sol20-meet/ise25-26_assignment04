@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="test">
+    <node id="1234567890" lat="49.4083" lon="8.6908" version="1" timestamp="2020-01-01T00:00:00Z">
+        <tag k="amenity" v="restaurant"/>
+        <tag k="name" v="Test Restaurant"/>
+        <tag k="addr:street" v="Test Street"/>
+        <tag k="addr:housenumber" v="10"/>
+        <tag k="addr:postcode" v="69117"/>
+        <tag k="addr:city" v="Heidelberg"/>
+    </node>
+</osm>
+

@@ -99,4 +99,19 @@ class PosDataServiceImpl implements PosDataService {
 
         return false;
     }
+
+    @Override
+    public java.util.Optional<Pos> findByNameAndAddress(
+            @NonNull String name,
+            @NonNull String street,
+            @NonNull String houseNumber,
+            @NonNull String city
+    ) {
+        // Parse house number to extract numeric part
+        String numericPart = houseNumber.replaceAll("[^0-9]", "");
+        Integer houseNumberInt = numericPart.isEmpty() ? null : Integer.parseInt(numericPart);
+        
+        return posRepository.findByNameAndAddress(name, street, houseNumberInt, city)
+                .map(posEntityMapper::fromEntity);
+    }
 }
